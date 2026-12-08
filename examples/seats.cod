@@ -1,0 +1,68 @@
+# Companion listings from ClosedEventPipelines.md. Domain operations are supplied by the paper.
+
+proc itineraries(day:u64) yields u64 {
+    open_routes(day)
+    try {
+        yield(1u64)
+        yield(2u64)
+    } finally { close_routes(day) }
+    return
+}
+
+proc fares_on(route:u64) yields u64 -> bool {
+    open_seats(route)
+    try {
+        if (route == 1u64) {
+            if (not yield(120u64)) { return }
+            if (not yield(80u64)) { return }
+            yield(80u64) : void
+        } else {
+            yield(90u64) : void
+        }
+    } finally { close_seats(route) }
+    return
+}
+
+proc first_affordable(day:u64) -> u64 {
+    for val route <- itineraries(day) {
+        for val fare <- fares_on(route) {
+            if (fare <= 100u64) { return fare }
+            continue true
+        }
+    }
+    return 0u64
+}
+
+proc first_by_call(day:u64) -> u64 {
+    itineraries(day) (val route <-) => {
+        fares_on(route) (val fare <-) => {
+            if (fare <= 100u64) { return fare }
+            continue true
+        }
+    }
+    return 0u64
+}
+
+proc available_fares(day:u64) yields u64 -> bool {
+    for val route <- itineraries(day) {
+        for val fare <- fares_on(route) {
+            continue yield(fare)
+        }
+    }
+    return
+}
+
+proc affordable_fares(day:u64, limit:u64) yields u64 -> bool {
+    for val fare <- available_fares(day) {
+        if (fare > limit) { continue true }
+        continue yield(fare)
+    }
+    return
+}
+
+proc first_factored(day:u64) -> u64 {
+    for val fare <- affordable_fares(day, 100u64) {
+        return fare
+    }
+    return 0u64
+}
