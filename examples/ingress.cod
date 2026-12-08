@@ -1,0 +1,96 @@
+# Companion listings from EventEffectPropagation.md. Domain operations are supplied by the paper.
+
+proc submit_to(site:Site, s:Sensor, k:Kind, stamp:u64) -> void {
+    admit(site, s, k, stamp)
+    return
+}
+
+symbol @site:Site;
+symbol @ingress:proc(s:Sensor, k:Kind, stamp:u64)->void;
+
+proc @ingress(s:Sensor, k:Kind, stamp:u64) -> void {
+    admit(@site, s, k, stamp)
+    return
+}
+
+proc submit(s:Sensor, k:Kind, stamp:u64) -> void {
+    perform @ingress(s, k, stamp)
+    return
+}
+
+data TrialEnded <: Exception { stamp:u64 }
+
+proc finish_trial(stop:bool) -> void throws TrialEnded {
+    if (stop) { throw TrialEnded { stamp <- 6u64 }; }
+    return
+}
+
+proc explicit_trial(stop:bool) -> void throws TrialEnded {
+    submit_to(Trial:Site, B:Sensor, High:Kind, 6u64)
+    finish_trial(stop)
+    return
+}
+
+proc explicit_prefix(stop:bool) -> void {
+    submit_to(Live:Site, A:Sensor, High:Kind, 8u64)
+    try { explicit_trial(stop) }
+    catch (e:const TrialEnded) {}
+    submit_to(Live:Site, A:Sensor, Advance:Kind, 10u64)
+    return
+}
+
+proc scoped_trial(stop:bool) -> void throws TrialEnded {
+    effect @site <- Trial:Site;
+    effect proc @ingress;
+    submit(B:Sensor, High:Kind, 6u64)
+    finish_trial(stop)
+    return
+}
+
+proc scoped_prefix(stop:bool) -> void {
+    effect @site <- Live:Site;
+    effect proc @ingress;
+    submit(A:Sensor, High:Kind, 8u64)
+    try { scoped_trial(stop) }
+    catch (e:const TrialEnded) {}
+    submit(A:Sensor, Advance:Kind, 10u64)
+    return
+}
+
+proc compare_call_modes() -> void {
+    effect @site <- Trial:Site;
+    perform @ingress(A:Sensor, High:Kind, 8u64)
+    behave @ingress(B:Sensor, High:Kind, 6u64)
+    return
+}
+
+enum Decision:u8 { NoOutput, Quiet, Alert }
+
+data FirstWindow {
+    a_high:bool, b_high:bool,
+    a_mark:u64, b_mark:u64,
+    closed:bool,
+}
+
+func step(w:FirstWindow in O, s:Sensor, k:Kind, stamp:u64) -> Decision
+    where {const owner O} {
+    if (w.closed) return NoOutput:Decision
+    if (k == (High:Kind)) {
+        if (stamp < 10u64) {
+            if (s == (A:Sensor)) { w.a_high <- true } else { w.b_high <- true }
+        }
+    } else {
+        if (s == (A:Sensor)) { w.a_mark <- stamp } else { w.b_mark <- stamp }
+    }
+    if (w.a_mark < 10u64) return NoOutput:Decision
+    if (w.b_mark < 10u64) return NoOutput:Decision
+
+    val result <- Quiet:Decision
+    if (w.a_high) {
+        if (w.b_high) { result <- Alert:Decision }
+    }
+    w.closed <- true
+    w.a_high <- false
+    w.b_high <- false
+    return result
+}
