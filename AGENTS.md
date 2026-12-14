@@ -1,0 +1,23 @@
+# CoD research on event processing
+
+## Framing papers and related discussions
+
+Lead with the computer science question about CoD’s design. Use the business
+example to motivate the question, test a claim or exhibit a counterexample.
+The contribution should remain clear if the reader replaces the example
+with another application.
+
+- In the abstract, state the question, the mechanism or proposed answer and
+  what the paper establishes.
+- In the conclusion, state the result, its assumptions and limits, and what
+  remains open. Distinguish a design proposal, an argument and an observation
+  from a running implementation.
+- In related issues and pull requests, name the design question or technical
+  change in the title and opening paragraph. Explain which claim is at stake
+  and what evidence would settle it. Keep application details with the
+  motivating case, reproduction steps or verification results.
+
+For example, ask which feedback and cleanup observations a synchronous adapter
+must preserve, or how an asynchronous handoff preserves the selected
+destination. Use a seat search or an alarm history to distinguish the
+alternatives.
