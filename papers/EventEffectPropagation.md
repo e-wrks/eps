@@ -370,7 +370,7 @@ data FirstWindow {
 }
 
 func step(w:FirstWindow in O, s:Sensor, k:Kind, stamp:u64) -> Decision
-    where {const owner O} {
+    where [const owner O] {
     if (w.closed) return NoOutput:Decision
     if (k == (High:Kind)) {
         if (stamp < 10u64) {
